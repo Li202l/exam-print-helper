@@ -1,0 +1,21 @@
+name: Offline print checks
+on: [push, pull_request]
+permissions:
+  contents: read
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+          cache: npm
+      - run: npm ci --ignore-scripts --omit=optional
+      - run: npx playwright install --with-deps chromium
+      - run: npm run check
+      - name: Verify committed single-file build
+        run: git diff --exit-code -- 试卷打印助手.html

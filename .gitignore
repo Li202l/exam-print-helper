@@ -1,0 +1,11 @@
+node_modules/
+/RELEASE.md
+/试用指南.txt
+tmp/
+test-results/
+playwright-report/
+*.log
+*.pdf
+试卷打印助手-*-trial.zip
+.DS_Store
+Thumbs.db

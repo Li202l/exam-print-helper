@@ -1,0 +1,36 @@
+name: 打印或预览问题
+description: 用示例文件或虚构数据描述问题
+body:
+  - type: markdown
+    attributes:
+      value: 请勿上传真实试卷、学生信息、学校信息或带本机路径的截图。请用示例卷或自己制作的空白测试卷复现。
+  - type: input
+    id: environment
+    attributes:
+      label: 试卷打印助手 版本、操作系统、浏览器及版本
+    validations:
+      required: true
+  - type: dropdown
+    id: step
+    attributes:
+      label: 出现问题的步骤
+      options:
+        - 打开或整理
+        - 预览
+        - 导出 PDF
+        - 打印纸质副本
+    validations:
+      required: true
+  - type: textarea
+    id: reproduction
+    attributes:
+      label: 操作步骤与打印设置
+      description: 请注明每份页数、纸型、方向、是否启用补白或背面纠正。
+    validations:
+      required: true
+  - type: textarea
+    id: result
+    attributes:
+      label: 预期结果与实际结果
+    validations:
+      required: true

@@ -1,0 +1,20 @@
+{
+  "name": "exam-print-helper",
+  "version": "0.4.2",
+  "private": true,
+  "license": "MIT",
+  "author": "Li202l",
+  "scripts": {
+    "test": "node test.cjs",
+    "build": "node build.cjs",
+    "test:browser": "node tests/browser.cjs",
+    "check": "npm test && npm run build && npm run test:browser"
+  },
+  "devDependencies": {
+    "playwright": "1.62.1"
+  },
+  "dependencies": {
+    "pdf-lib": "1.17.1",
+    "pdfjs-dist": "5.6.205"
+  }
+}

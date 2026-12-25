@@ -1,5 +1,11 @@
 # 版本记录 / Changelog
 
+## 0.5.0
+
+- 新增简体中文、繁體中文和 English 三种界面。默认跟随浏览器，也可以点地球图标切换。Choose a language from the globe menu or follow the browser.
+- 手册、示例、补白标记、错误提示和双面测试页同步切换，保留原稿和排版设置。Localized guides, samples, blank labels, errors and test sheets preserve the original documents and layout.
+- 新增翻译完整性校验和三语言离线回归测试。Check message keys and placeholders during the build and test all three languages offline.
+
 ## 0.4.2
 
 - 在打印预览或正反对照中切换分栏时，回到对应的原稿页。Keep the correct source page when switching column counts.

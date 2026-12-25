@@ -1,10 +1,12 @@
 # 试卷打印助手
 
-[下载试卷打印助手](https://github.com/Li202l/exam-print-helper/releases/tag/v0.4.2) · [使用说明](#打印一份试卷) · [版本记录](CHANGELOG.md) · [English](README.en.md)
+[下载试卷打印助手](https://github.com/Li202l/exam-print-helper/releases/tag/v0.5.0) · [使用说明](#打印一份试卷) · [版本记录](CHANGELOG.md) · [English](README.en.md)
 
 离线拆分、拼排试卷，检查双面打印时的背面倒置和分卷串页。
 
-在下载页的 **Assets** 中只需下载 **试卷打印助手.html**，用电脑上的新版 Edge 或 Chrome 打开。无需安装、注册或联网。首次打开显示一份虚构的练习卷。点「双面测试页」可先用一张纸检查翻转方向。
+在下载页的 **Assets** 中只需下载 **试卷打印助手.html**（保存时文件名可能是 **exam-print-helper.html**），用电脑上的新版 Edge 或 Chrome 打开。无需安装、注册或联网。首次打开显示一份虚构的练习卷。点「双面测试页」可先用一张纸检查翻转方向。
+
+点击顶部的地球图标，可在简体中文、繁體中文、English 和「跟随浏览器」之间切换。默认按浏览器语言显示，非中文环境使用英文。浏览器允许本地存储时，工具会记住手动选择的语言。文件名、试卷正文和排版设置保持不变。
 
 ![试卷打印助手 工作区](preview.png)
 
@@ -43,7 +45,7 @@
 
 ## 支持范围
 
-- 中文手册可从工具栏书本图标打开。文件仅在本机处理，应用不保存历史或上传文档。
+- 内置手册可从工具栏书本图标打开。文件仅在本机处理，应用不保存历史或上传文档。
 - 导出尽量复用原始 PDF 页面内容，直接打印使用浏览器渲染。大文件、混合纸型建议导出后用 PDF 阅读器打印。
 - 仅用于获准处理的普通、未加密 PDF。批注、交互表单、数字签名和特殊图层不保证保留。裁切只限制显示范围，不能脱敏。请按学校要求保管原件、导出件和打印件。
 - 当前为公开测试版。已用 Windows 上的 Edge 测试，尚未在实体打印机上验证。反馈问题时请用虚构样例，避免上传真实试卷或学生信息。
@@ -52,7 +54,7 @@
 
 使用 Node.js 24。在项目目录执行 `npm ci --ignore-scripts --omit=optional`，再用 `npx playwright install chromium` 安装测试浏览器。执行 `npm run check` 可依次运行单元测试、单文件构建以及断网浏览器测试。Windows 上可将环境变量 `EXAM_PRINT_EDGE` 指向已安装的 Edge 可执行文件，代替安装 Chromium。
 
-界面模板和样式在 view.html、style.css，排版计算在 paper.js，导入和图像处理在 batch.js，交互在 app.js。单独构建请运行 `npm run build`。以上安装仅供开发，教师直接使用 试卷打印助手.html 即可。
+界面模板和样式在 view.html、style.css，排版计算在 paper.js，导入和图像处理在 batch.js，交互在 app.js。i18n.js 负责切换语言。locales 目录下的三份 JSON 会在构建时校验键名和占位符并嵌入单文件。单独构建请运行 `npm run build`。以上安装仅供开发，教师直接使用 试卷打印助手.html 即可。
 
 ## 许可
 

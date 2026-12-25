@@ -40,9 +40,87 @@ async function annotated(){
  }
  return {name:'Notes.pdf',mimeType:'application/pdf',buffer:Buffer.from(await doc.save())};
 }
+async function checkLanguages(dest,issues){
+ const url=pathToFileURL(path.join(root,'试卷打印助手.html')).href;
+ for(const [tag,lang,title] of [['en-US','en','Exam Print Helper'],['zh-HK','zh-TW','試卷列印助手']]){
+   const p=await browser.newPage({locale:tag,offline:true,viewport:{width:1320,height:860}});
+   p.setDefaultTimeout(18000);
+   p.on('pageerror',e=>issues.push(e.message));
+   p.on('request',r=>{if(/^https?:/.test(r.url()))issues.push(r.url())});
+   const shot=async suffix=>{if(dest)await p.screenshot({path:path.join(dest,lang+'-'+suffix+'.png')})};
+   const ready=()=>p.waitForFunction(()=>!busy&&document.querySelector('#stage canvas')&&!document.querySelector('#dialog').open);
+   await p.goto(url);await ready();
+   assert.equal(await p.title(),title);
+   assert.equal(await p.inputValue('#language'),'auto');
+   assert.equal(await p.getAttribute('html','lang'),lang);
+   assert.equal(await p.innerText('#export'),lang==='en'?'Export PDF':'匯出 PDF');
+   assert(!await p.evaluate(()=>document.body.innerText.includes('{{')));
+   await shot('demo');
+   await p.click('#guide');
+   assert.match(await p.innerText('#dialogTitle'),lang==='en'?/Guide/:/使用手冊/);
+   assert.match(await p.innerText('#body'),lang==='en'?/flip/i:/印表機/);
+   await p.click('.close');
+   await p.click('#copies');
+   assert.match(await p.innerText('#estimate'),lang==='en'?/sheets/:/張紙/);
+   await p.click('.close');
+   await p.click('#test');
+   assert.equal(await p.innerText('#dialogTitle'),lang==='en'?'Duplex test sheet':'雙面測試頁');
+   await p.evaluate(()=>{
+     const create=URL.createObjectURL.bind(URL);
+     URL.createObjectURL=blob=>{if(blob.type==='application/pdf')window.testBlob=blob;return create(blob)};
+     HTMLAnchorElement.prototype.click=function(){window.testFilename=this.download};
+   });
+   await p.click('#getTest');
+   await p.waitForFunction(()=>window.testFilename&&!busy);
+   assert((await p.evaluate(()=>window.testFilename)).startsWith(title));
+   const bytes=Buffer.from(await p.evaluate(async()=>Array.from(new Uint8Array(await window.testBlob.arrayBuffer()))));
+   const pdf=await PDFDocument.load(bytes,{updateMetadata:false});
+   assert.equal(pdf.getPageCount(),2);assert.equal(pdf.getCreator(),title);
+   if(dest)fs.writeFileSync(path.join(dest,lang+'-test.pdf'),bytes);
+   await p.click('#arrowDown');await ready();
+   await p.waitForSelector('.side .turned');
+   await p.click('#next');await p.waitForFunction(()=>index===2);
+   await p.selectOption('#language','zh-CN');
+   await p.waitForFunction(()=>!busy&&locale==='zh-CN'&&key()===readyKey&&document.querySelector('.turned')?.textContent.includes('已旋转'));
+   assert(await p.evaluate(()=>index===2&&view==='both'&&settings().rule==='even'&&mode==='split'));
+   await p.reload();await ready();
+   assert.equal(await p.title(),'试卷打印助手');
+   await p.selectOption('#language','auto');await ready();
+   assert.equal(await p.title(),title);
+   assert(await p.evaluate(()=>localStorage.getItem(preferenceKey)===null));
+   const sample=await fixture('Test',3);
+   sample.name='打印 & <Demo>.pdf';
+   await p.setInputFiles('#pick',sample);
+   await p.waitForFunction(()=>!busy&&name==='打印 & <Demo>');
+   await p.selectOption('#paper','16 开');await p.click('#correct');
+   await p.selectOption('#parity','custom');await p.fill('#custom','2');
+   await p.waitForFunction(()=>readyKey===key()&&view==='output');
+   await p.click('[data-view=both]');await p.waitForSelector('.side .turned');
+   await p.evaluate(()=>{window.originalInput=input});
+   const to=lang==='en'?'zh-TW':'en';
+   await p.selectOption('#language',to);
+   await p.waitForFunction(()=>readyKey===key()&&document.querySelector('.side .turned'));
+   assert(await p.evaluate(()=>input===window.originalInput&&name==='打印 & <Demo>'&&view==='both'&&settings().size==='16 开'&&settings().custom==='2'&&settings().rule==='custom'));
+   await p.click('#organize');
+   assert((await p.innerText('.toggle')).includes('打印 & <Demo>'));
+   assert.equal(await p.locator('.toggle demo').count(),0);
+   await p.click('.close');
+   await p.fill('#custom','9');
+   assert.match(await p.innerText('#rangeError'),to==='en'?/last output page/:/頁碼範圍/);
+   await p.fill('#custom','2');
+   await p.waitForFunction(()=>readyKey===key()&&!$('export').disabled);
+   for(const width of [820,540,360]){
+     await p.setViewportSize({width,height:780});await p.waitForTimeout(280);
+     assert(await p.evaluate(()=>document.body.scrollWidth<=innerWidth&&$('desk').scrollWidth<=$('desk').clientWidth));
+     if(width===360)await shot('mobile-switch');
+   }
+   await p.close();
+ }
+ console.log('PASS: offline English and Traditional Chinese, localized PDFs, persistence and state preservation');
+}
 async function main(){
  browser=await launch();
- const p=await browser.newPage({viewport:{width:1320,height:860},offline:true});
+ const p=await browser.newPage({viewport:{width:1320,height:860},offline:true,locale:'zh-CN'});
  p.setDefaultTimeout(25000);
  const issues=[];
  p.on('pageerror',e=>issues.push(e.message));
@@ -85,7 +163,7 @@ async function main(){
  await shot('preview');
  if(process.argv.includes('--update-preview'))await p.screenshot({path:path.join(root,'preview.png')});
  await p.click('#guide');
- assert.equal(await p.innerText('#dialogTitle'),brand+' 使用手册');
+ assert.equal(await p.innerText('#dialogTitle'),brand+' · 使用手册');
  await p.click('#licenses');
  const notices=await p.innerText('#notices');
  assert(notices.includes(fs.readFileSync(path.join(root,'LICENSE'),'utf8').replace(/\r\n/g,'\n').trim()));
@@ -433,6 +511,7 @@ async function main(){
  await p.waitForTimeout(450);
  assert(await p.evaluate(()=>document.body.scrollWidth<=innerWidth));
  await shot('mobile');
+ await checkLanguages(dest,issues);
  assert.deepEqual(issues,[]);
  console.log('PASS: 160-page export, failed import recovery, mobile width and offline checks');
 }

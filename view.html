@@ -3,93 +3,98 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'unsafe-inline' blob: 'wasm-unsafe-eval'; worker-src blob:; style-src 'unsafe-inline'; img-src data: blob:; font-src data: blob:; connect-src 'none'; base-uri 'none'; form-action 'none'">
-<title>试卷打印助手</title>
+<title>{{brand}}</title>
 <style>/*style*/</style>
 <style id="paperSize"></style>
 <body>
 <div id="app">
 <header>
-<div class="brand"><svg width="32" height="32" viewBox="0 0 32 32" aria-hidden="true"><rect x="1" y="1" width="30" height="30" rx="8" fill="#087aff"/><path fill="#93ceff" d="M6.8 8.4 15 6v18l-8.2 2z"/><path fill="white" d="M16.5 6 25 8.4v17.5L16.5 24Z"/><path stroke="#087aff" stroke-width="1.35" d="m18.5 11 4.8 1.3m-4.8 2.2 4.8 1.3"/></svg>试卷打印助手</div>
+<div class="brand"><svg width="32" height="32" viewBox="0 0 32 32" aria-hidden="true"><rect x="1" y="1" width="30" height="30" rx="8" fill="#087aff"/><path fill="#93ceff" d="M6.8 8.4 15 6v18l-8.2 2z"/><path fill="white" d="M16.5 6 25 8.4v17.5L16.5 24Z"/><path stroke="#087aff" stroke-width="1.35" d="m18.5 11 4.8 1.3m-4.8 2.2 4.8 1.3"/></svg>{{brand}}</div>
 <div class="break"></div>
-<button id="open" class="simple"><i data-i="folder"></i>打开文件</button>
-<button id="organize" class="simple"><i data-i="pages"></i>整理<span id="badge"></span></button>
-<span id="fileTitle">正在准备示例…</span>
+<button id="open" class="simple"><i data-i="folder"></i>{{open}}</button>
+<button id="organize" class="simple"><i data-i="pages"></i>{{organize}}<span id="badge"></span></button>
+<span id="fileTitle">{{preparingDemo}}</span>
 <div class="spacer"></div>
-<button id="theme" class="simple" aria-label="切换明暗外观" title="切换明暗外观"><i data-i="moon"></i></button>
-<button id="guide" class="simple" aria-label="使用手册"><i data-i="book"></i><span>使用手册</span></button>
-<button id="print" class="secondary"><i data-i="print"></i>打印</button>
-<button class="primary" id="export"><i data-i="down"></i>导出 PDF</button>
+<label class="language" title="{{language}}"><i data-i="globe"></i>
+<select id="language" aria-label="{{language}}">
+<option value="auto">{{auto}}</option><option value="zh-CN" lang="zh-CN">简体中文</option>
+<option value="zh-TW" lang="zh-TW">繁體中文</option><option value="en" lang="en">English</option>
+</select></label>
+<button id="theme" class="simple" aria-label="{{theme}}" title="{{theme}}"><i data-i="moon"></i></button>
+<button id="guide" class="simple" aria-label="{{guide}}"><i data-i="book"></i><span>{{guide}}</span></button>
+<button id="print" class="secondary"><i data-i="print"></i>{{print}}</button>
+<button class="primary" id="export"><i data-i="down"></i>{{export}}</button>
 </header>
 <main>
-<nav><div class="navtitle"><b id="railTitle">原稿</b><span id="count"></span></div><div id="thumbs"></div></nav>
+<nav><div class="navtitle"><b id="railTitle">{{original}}</b><span id="count"></span></div><div id="thumbs"></div></nav>
 <section id="desk">
-<div id="viewTabs" class="segments"><button data-view="input">原稿</button><button data-view="output">打印预览</button><button data-view="both">正反对照</button></div>
+<div id="viewTabs" class="segments"><button data-view="input">{{original}}</button><button data-view="output">{{preview}}</button><button data-view="both">{{sides}}</button></div>
 <div id="workspace"><div id="stage"></div></div>
 <div class="tools">
-<button id="prev" aria-label="上一页"><i data-i="left"></i></button><label class="pageJump"><input id="jump" type="text" inputmode="numeric" autocomplete="off" aria-label="跳转页码"><span id="position"></span></label><button id="next" aria-label="下一页"><i data-i="right"></i></button>
-<div class="break"></div><button id="minus" aria-label="缩小"><i data-i="minus"></i></button><button id="fit">适合窗口</button><button id="plus" aria-label="放大"><i data-i="plus"></i></button>
+<button id="prev" aria-label="{{prev}}"><i data-i="left"></i></button><label class="pageJump"><input id="jump" type="text" inputmode="numeric" autocomplete="off" aria-label="{{jump}}"><span id="position"></span></label><button id="next" aria-label="{{next}}"><i data-i="right"></i></button>
+<div class="break"></div><button id="minus" aria-label="{{zoomOut}}"><i data-i="minus"></i></button><button id="fit">{{fit}}</button><button id="plus" aria-label="{{zoomIn}}"><i data-i="plus"></i></button>
 </div>
 </section>
 <aside>
-<div class="between"><h2>页面设置</h2><button id="reset" class="link">还原</button></div>
-<h3>排版方式</h3>
+<div class="between"><h2>{{settings}}</h2><button id="reset" class="link">{{reset}}</button></div>
+<h3>{{layout}}</h3>
 <div id="modes">
-<button data-mode="keep"><i data-i="one"></i>单页</button>
-<button data-mode="split"><i data-i="split"></i>拆分</button>
-<button data-mode="join"><i data-i="join"></i>拼版</button>
+<button data-mode="keep"><i data-i="one"></i>{{single}}</button>
+<button data-mode="split"><i data-i="split"></i>{{split}}</button>
+<button data-mode="join"><i data-i="join"></i>{{join}}</button>
 </div>
-<label class="between">输出纸张<select id="paper" aria-label="输出纸张"></select></label>
-<label id="orientPanel" class="between" hidden>纸张方向<select id="orientation"><option value="auto">跟随原稿</option><option value="port">统一纵向</option><option value="land">统一横向</option></select></label>
+<label class="between">{{paper}}<select id="paper" aria-label="{{paper}}"></select></label>
+<label id="orientPanel" class="between" hidden>{{orientation}}<select id="orientation"><option value="auto">{{follow}}</option><option value="port">{{portrait}}</option><option value="land">{{landscape}}</option></select></label>
 <div id="cutPanel">
-<label class="between">分栏<select id="cols"><option value="2">左右两栏</option><option value="3">等分三栏</option></select></label>
+<label class="between">{{columns}}<select id="cols"><option value="2">{{two}}</option><option value="3">{{three}}</option></select></label>
 <div id="cutAdjust">
-<label class="between" for="cut"><span>裁切位置</span><output id="ratio">50%</output></label>
+<label class="between" for="cut"><span>{{cut}}</span><output id="ratio">50%</output></label>
 <input type="range" min="25" max="75" step=".1" value="50" id="cut">
-<div class="between small"><span>应用至所有原稿页</span><button class="link" id="center">居中</button></div>
+<div class="between small"><span>{{allPages}}</span><button class="link" id="center">{{center}}</button></div>
 </div>
 </div>
 <div id="modeInfo" class="muted"></div>
 <details id="compatPanel">
-<summary>PDF 兼容模式</summary>
-<label class="between">按打印外观转为图片<input id="compat" type="checkbox" role="switch"></label>
+<summary>{{compat}}</summary>
+<label class="between">{{flatten}}<input id="compat" type="checkbox" role="switch"></label>
 <p class="muted" id="compatNote"></p>
 </details>
 <details id="fine">
-<summary>页边距与扫描优化</summary>
-<label class="between" for="margin">每边留白<output id="marginValue"></output></label>
+<summary>{{scan}}</summary>
+<label class="between" for="margin">{{margin}}<output id="marginValue"></output></label>
 <input type="range" id="margin" min="0" max="20" value="0">
-<label class="between" for="ink">黑白去灰底<output id="inkValue"></output></label>
+<label class="between" for="ink">{{clean}}<output id="inkValue"></output></label>
 <input type="range" id="ink" min="0" max="100" value="0">
-<p class="muted">开启去灰底会把全部页面转为灰度图像。请检查浅色字迹和图表。</p>
+<p class="muted">{{cleanNote}}</p>
 </details>
 <hr>
-<h3>双面打印</h3>
-<label class="between" id="padLabel" hidden>分卷补白防串页<input id="pad" type="checkbox" role="switch" checked></label>
+<h3>{{duplex}}</h3>
+<label class="between" id="padLabel" hidden>{{pad}}<input id="pad" type="checkbox" role="switch" checked></label>
 <div id="markPanel" hidden>
-<label class="between" for="mark">补白页印「此页留白」<input id="mark" type="checkbox" role="switch"></label>
+<label class="between" for="mark">{{mark}}<input id="mark" type="checkbox" role="switch"></label>
 <p class="muted" id="markHint"></p>
 </div>
-<label class="between" for="correct">背面倒置纠正<input type="checkbox" id="correct" role="switch"></label>
+<label class="between" for="correct">{{correct}}<input type="checkbox" id="correct" role="switch"></label>
 <div id="turn" hidden>
-<label class="between" for="parity">旋转 180°<select id="parity"><option value="even">偶数页</option><option value="odd">奇数页</option><option value="custom">指定页</option></select></label>
-<input id="custom" type="text" placeholder="例如 2, 4, 6-8" aria-label="要旋转的输出页码" hidden>
+<label class="between" for="parity">{{rotate}}<select id="parity"><option value="even">{{even}}</option><option value="odd">{{odd}}</option><option value="custom">{{custom}}</option></select></label>
+<input id="custom" type="text" placeholder="{{exampleRange}}" aria-label="{{whichPages}}" hidden>
 </div>
 <p id="rangeError" role="alert" hidden></p>
-<p class="muted" id="direction">如果双面打印后背面上下颠倒，请开启纠正，保留原打印机的翻转设置。</p>
-<div id="calibration" class="muted" hidden><span id="calibrationNote"></span> <button class="link" id="forget">清除试印设置</button></div>
-<button id="test" class="secondary wide"><i data-i="test"></i>双面测试页</button>
+<p class="muted" id="direction">{{direction}}</p>
+<div id="calibration" class="muted" hidden><span id="calibrationNote"></span> <button class="link" id="forget">{{forget}}</button></div>
+<button id="test" class="secondary wide"><i data-i="test"></i>{{test}}</button>
 <hr>
 <div id="stats"></div>
-<button class="link" id="copies">计算班级用纸量</button>
+<button class="link" id="copies">{{copies}}</button>
 <p class="muted" id="warning"></p>
 </aside>
 </main>
-<footer><span><i data-i="lock"></i>仅在本机处理</span><span id="status" role="status"></span><span id="sizes"></span></footer>
+<footer><span><i data-i="lock"></i>{{local}}</span><span id="status" role="status"></span><span id="sizes"></span></footer>
 </div>
 <input type="file" id="pick" multiple accept=".pdf,.png,.jpeg,.jpg" hidden>
-<div id="drop" hidden>松开以打开 PDF 或图片</div>
-<div id="busy"><div role="status" id="busyLabel">准备中…</div><button class="secondary" id="abort" hidden>取消打印</button></div>
-<dialog id="dialog"><div class="between"><h2 id="dialogTitle"></h2><button class="close" aria-label="关闭">×</button></div><div id="body"></div></dialog>
+<div id="drop" hidden>{{drop}}</div>
+<div id="busy"><div role="status" id="busyLabel">{{busy}}</div><button class="secondary" id="abort" hidden>{{abort}}</button></div>
+<dialog id="dialog"><div class="between"><h2 id="dialogTitle"></h2><button class="close" aria-label="{{close}}">×</button></div><div id="body"></div></dialog>
 <div id="sheets"></div>
 <script>/*app*/</script>
 </body></html>

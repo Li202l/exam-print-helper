@@ -30,10 +30,19 @@ for(const folder of ['cmaps','standard_fonts','wasm']){
   }
 }
 for(const name of ['pdf','pdf.worker'])resources[name]=fs.readFileSync(path.join(pdf,'build',name+'.min.mjs')).toString('base64')
+const messages=Object.fromEntries(['zh-CN','zh-TW','en'].map(lang=>[lang,JSON.parse(read('locales/'+lang+'.json'))]))
+const signature=table=>Object.keys(table).sort().map(key=>{
+  if(typeof table[key]!=='string'||!table[key].trim())throw Error('Empty translation: '+key)
+  return key+':'+(table[key].match(/\{\d+\}/g)||[]).sort().join(',')
+}).join('\n')
+for(const [lang,table] of Object.entries(messages)){
+  if(signature(table)!==signature(messages['zh-CN']))throw Error('Check translation keys and placeholders for '+lang)
+}
 const safe=s=>JSON.stringify(s).replaceAll('<','\\u003c')
 const vendor=normalized(path.join(lib,'dist/pdf-lib.min.js')).replace(/\/\/# sourceMappingURL=.*/g,'')
 const script=`${vendor}
-const assets=${safe(resources)}, licenses=${safe(licenses)};
+const assets=${safe(resources)}, licenses=${safe(licenses)}, messages=${safe(messages)};
+${normalized('i18n.js')}
 ${normalized('paper.js')}
 ${normalized('batch.js')}
 ${normalized('app.js')}`

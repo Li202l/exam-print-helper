@@ -3,7 +3,7 @@ let papers=[];
 const safeText=s=>String(s).replace(/[&<>"']/g,c=>'&#'+c.charCodeAt(0)+';');
 async function mediaDocument(file){
  if(!/\.(png|jpe?g)$/i.test(file.name)){
-  return PDFDocument.load(await file.arrayBuffer(),{updateMetadata:false}).catch(()=>{throw Error('无法读取 '+file.name+'，请确认 PDF 未加密。')});
+  return PDFDocument.load(await file.arrayBuffer(),{updateMetadata:false}).catch(()=>{throw Error(tr('readFailed',file.name))});
  }
  const img=await createImageBitmap(file);
  try{
@@ -15,7 +15,7 @@ async function mediaDocument(file){
   const jpeg=/\.jpe?g$/i.test(file.name);
   const blob=await new Promise(r=>el.toBlob(r,jpeg?'image/jpeg':'image/png',.97));
   el.width=0;
-  if(!blob)throw Error('无法处理这张图片，请降低分辨率后再试。');
+  if(!blob)throw Error(tr('imageError'));
   const ref=jpeg?await doc.embedJpg(await blob.arrayBuffer()):await doc.embedPng(await blob.arrayBuffer());
   const {width,height}=ref.scaleToFit(page.getWidth(),page.getHeight());
   page.drawImage(ref,{width,height,x:(page.getWidth()-width)/2,y:(page.getHeight()-height)/2});
@@ -25,7 +25,7 @@ async function mediaDocument(file){
 async function openFiles(files,append){
  const list=Array.from(files);
  if(!list.length)return;
- await lock('正在整理原稿…',async()=>{
+ await lock(tr('loading'),async()=>{
   // Keep the original bytes for single PDFs, avoiding a redundant copy/save/reparse.
   if(!append&&list.length===1&&!/\.(png|jpe?g)$/i.test(list[0].name)){
     const file=list[0];
@@ -33,7 +33,7 @@ async function openFiles(files,append){
   }
   const merged=await PDFDocument.create(),groups=append?papers.map(g=>({...g})):[];
   async function add(doc){
-    if(!doc.getPageCount())throw Error('原稿没有可用页面。');
+    if(!doc.getPageCount())throw Error(tr('noSource'));
     const pages=await merged.copyPages(doc,doc.getPageIndices());
     pages.forEach(p=>merged.addPage(p));
     return pages.length;
@@ -43,38 +43,39 @@ async function openFiles(files,append){
   for(const file of list){
     const isImage=/\.(png|jpe?g)$/i.test(file.name);
     const count=await add(await mediaDocument(file));
-    if(isImage&&lastImage){const g=groups.at(-1);g.count+=count;g.name='图片组 · '+g.count+' 页'}
+    if(isImage&&lastImage){const g=groups.at(-1);g.count+=count;g.imageGroup=true}
     else groups.push({name:file.name.replace(/\.[^.]+$/,''),count});
     lastImage=isImage;
   }
   await load(await merged.save(),groupTitle(groups),false,groups,append);
  });
 }
-const groupTitle=groups=>groups.length===1?groups[0].name:groups.length+' 份试卷';
+const groupName=g=>g.imageGroup?tr('images',g.count):g.name;
+const groupTitle=groups=>groups.length===1?groupName(groups[0]):tr('files',groups.length);
 function organize(){
  let offset=0;
- const draft=papers.map(g=>({name:g.name,items:Array.from({length:g.count},()=>({page:++offset,turn:0}))}));
+ const draft=papers.map(g=>({name:g.name,imageGroup:g.imageGroup,items:Array.from({length:g.count},()=>({page:++offset,turn:0}))}));
  // History is bounded. A fully unwound stack can still contain edits to apply.
  const initialDraft=JSON.stringify(draft);
  const history=[];
- info('整理原稿',`<p class="muted">按文件分卷，可调整文件顺序或展开整理单页。更改只影响当前副本。</p>
+ info(tr('organizeTitle'),`<p class="muted">${tr('organizeHelp')}</p>
  <div id="files"></div>
- <div class="between actions"><button id="undo" class="link">撤销</button>
- <button id="append" class="secondary">追加文件</button><button class="primary" id="apply">应用</button></div>`);
+ <div class="between actions"><button id="undo" class="link">${tr('undo')}</button>
+ <button id="append" class="secondary">${tr('append')}</button><button class="primary" id="apply">${tr('apply')}</button></div>`);
  function buttons(i,n,group){
-  return `<div class="mini"><button aria-label="上移" data-op="up" ${i===0?'disabled':''}>↑</button>
-   <button aria-label="下移" data-op="down" ${i===n-1?'disabled':''}>↓</button>
-   ${group?'':'<button aria-label="顺时针旋转" data-op="rotate">↻</button>'}
-   <button aria-label="移除" data-op="remove" ${n===1?'disabled':''}>×</button></div>`;
+  return `<div class="mini"><button aria-label="${tr('moveUp')}" data-op="up" ${i===0?'disabled':''}>↑</button>
+   <button aria-label="${tr('moveDown')}" data-op="down" ${i===n-1?'disabled':''}>↓</button>
+   ${group?'':`<button aria-label="${tr('clockwise')}" data-op="rotate">↻</button>`}
+   <button aria-label="${tr('remove')}" data-op="remove" ${n===1?'disabled':''}>×</button></div>`;
  }
  let observer;
  function draw(open=-1){
   observer?.disconnect();
   $('files').innerHTML=draft.map((g,i)=>`<div class="group" data-group="${i}">
-  <div class="between"><button class="toggle" data-op="toggle" aria-expanded="${open===i}">${open===i?'▾':'▸'}　${safeText(g.name)}（${g.items.length} 页）</button>${buttons(i,draft.length,true)}</div>
+  <div class="between"><button class="toggle" data-op="toggle" aria-expanded="${open===i}">${open===i?'▾':'▸'}　${safeText(groupName({...g,count:g.items.length}))} (${tr('pages',g.items.length)})</button>${buttons(i,draft.length,true)}</div>
   ${i===open?g.items.map(({page,turn},j)=>`<div class="entry" data-index="${j}">
   <canvas data-num="${page}" style="transform:rotate(${turn}deg)" width="60" height="60"></canvas>
-  <span>原稿第 ${page} 页${turn?' · '+turn+'°':''}</span>${buttons(j,g.items.length,false)}</div>`).join(''):''}
+  <span>${tr('sourcePage',page)}${turn?' · '+turn+'°':''}</span>${buttons(j,g.items.length,false)}</div>`).join(''):''}
   </div>`).join('');
   $('undo').disabled=!history.length;
   observer=new IntersectionObserver(rows=>rows.forEach(async row=>{
@@ -107,12 +108,12 @@ function organize(){
   $('dialog').close();
   if(JSON.stringify(draft)===initialDraft)return true;
   let ok=false;
-  await lock('更新原稿…',async()=>{
+  await lock(tr('updating'),async()=>{
     const original=await PDFDocument.load(source),merged=await PDFDocument.create();
     const entries=draft.flatMap(g=>g.items);
     const pages=await merged.copyPages(original,entries.map(item=>item.page-1));
     pages.forEach((pg,i)=>{pg.setRotation(degrees((pg.getRotation().angle+entries[i].turn)%360));merged.addPage(pg)});
-    const groups=draft.map(g=>({name:g.name,count:g.items.length}));
+    const groups=draft.map(g=>({name:g.name,imageGroup:g.imageGroup,count:g.items.length}));
     await load(await merged.save(),groupTitle(groups),false,groups,true);ok=true;
   });
   return ok;
@@ -137,7 +138,7 @@ async function rasterize(bytes,value,stale,original=false,mark=false){
   const layout=original?null:plan();
   for(let i=1;i<=doc.numPages;i++){
     if(stale())return null;
-    const progress=(original?'转换打印外观 · ':'去灰底 · ')+i+' / '+doc.numPages;
+    const progress=(original?tr('rendering'):tr('cleaning'))+' · '+i+' / '+doc.numPages;
     if(busy)busyText(progress);else if(view!=='input')notify(progress);
     const page=await doc.getPage(i),v=page.getViewport({scale:1});
     if(stale()){page.cleanup();return null}
@@ -156,7 +157,7 @@ async function rasterize(bytes,value,stale,original=false,mark=false){
       }
       const blob=await new Promise(r=>canvas.toBlob(r,'image/jpeg',.96));
       if(stale())return null;
-      if(!blob)throw Error('第 '+i+' 页无法生成图片，请尝试降低原稿分辨率。');
+      if(!blob)throw Error(tr('rasterFailed',i));
       const image=await out.embedJpg(await blob.arrayBuffer());
       sheet.drawImage(image,{width:v.width,height:v.height});
     }finally{page.cleanup();canvas.width=0}
@@ -166,18 +167,18 @@ async function rasterize(bytes,value,stale,original=false,mark=false){
 }
 function calculator(){
  const n=total();
- info('计算班级用纸量',`<label>各班人数（用逗号隔开）<input id="students" value="45, 48, 46"></label>
- <label class="between">每班备用份数<input type="number" id="spare" min="0" max="500" value="2"></label>
- <p class="muted">每人一套，每套含全部 ${n} 页。按整套逐份双面打印估算，不含试印纸张。</p><div id="estimate" aria-live="polite"></div>`);
+ info(tr('copies'),`<label>${tr('classSizes')}<input id="students" value="45, 48, 46"></label>
+ <label class="between">${tr('spares')}<input type="number" id="spare" min="0" max="500" value="2"></label>
+ <p class="muted">${tr('estimateHint',n)}</p><div id="estimate" aria-live="polite"></div>`);
  function count(){
    const counts=$('students').value.trim().split(/[,，、\s]+/).map(Number);
    const extra=$('spare').valueAsNumber;
    if(!counts.every(v=>Number.isInteger(v)&&v>0&&v<=10000)||!Number.isInteger(extra)||extra<0||extra>500){
-     $('estimate').textContent='请填写有效的班级人数和备用份数。';return
+     $('estimate').textContent=tr('badCount');return
    }
    const sets=counts.reduce((a,n)=>a+n+extra,0);
-   $('estimate').innerHTML=`<b>共 ${sets} 份 · 双面约 ${sets*Math.ceil(n/2)} 张纸</b>`+
-     counts.map((v,i)=>`<div class="between"><span>第 ${i+1} 班 · ${v+extra} 份</span>${(v+extra)*Math.ceil(n/2)} 张</div>`).join('');
+   $('estimate').innerHTML=`<b>${tr('estimateTotal',sets,sets*Math.ceil(n/2))}</b>`+
+     counts.map((v,i)=>`<div class="between"><span>${tr('classLine',i+1,v+extra)}</span>${tr('sheetCount',(v+extra)*Math.ceil(n/2))}</div>`).join('');
  }
  $('spare').oninput=$('students').oninput=count;count();
 }

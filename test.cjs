@@ -1,11 +1,15 @@
 const assert = require('node:assert/strict');
 const fs = require('node:fs');
 const lib = require('pdf-lib');
-const {arrange,rotations,sheetPlan,outputSize,paperSizes,printPlan,shape} = new Function('PDFLib',
-  fs.readFileSync(__dirname+'/paper.js','utf8')+'\nreturn {arrange,rotations,sheetPlan,outputSize,paperSizes,printPlan,shape};')(lib);
+const {arrange,rotations,sheetPlan,outputSize,paperSizes,printPlan,shape,browserLocale} = new Function('PDFLib','messages',
+  fs.readFileSync(__dirname+'/i18n.js','utf8')+'\n'+fs.readFileSync(__dirname+'/paper.js','utf8')+
+  '\nreturn {arrange,rotations,sheetPlan,outputSize,paperSizes,printPlan,shape,browserLocale};')(lib,{'zh-CN':require('./locales/zh-CN.json')});
 
 const pixels=new Function(fs.readFileSync(__dirname+'/batch.js','utf8')+'\nreturn cleanPixels;')();
 async function main(){
+  for(const tag of ['zh-CN','zh','zh-Hans-HK','zh-SG'])assert.equal(browserLocale(tag),'zh-CN');
+  for(const tag of ['zh-Hant','zh-TW','zh-HK','zh-MO','zh-Hant-CN'])assert.equal(browserLocale(tag),'zh-TW');
+  for(const tag of ['en-GB','en','fr-FR','ja'])assert.equal(browserLocale(tag),'en');
   // No two independent exams should ever share a sheet when padding is on.
   for(const groups of [[1,1],[3,2,1],[5,4,3]]){
     for(const mode of ['join','keep','split']){
